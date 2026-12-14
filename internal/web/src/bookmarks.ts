@@ -4,7 +4,7 @@ import { linkTargets } from "./preferences";
 import { t } from "./language";
 import { errorText, api } from "./api";
 import { session } from "./session";
-import { type Results, type Bookmark, type Tag, searchParams, selectedTags, tagMarkup, host, unreadAttribute } from "./bookmark-data";
+import { type Results, type Bookmark, type Tag, rewriteTagFilter, searchParams, selectedTags, tagMarkup, host, unreadAttribute } from "./bookmark-data";
 
 let queryText = "";
 let archived = false;
@@ -20,6 +20,11 @@ export function showAllResults(query: string) {
   queryText = query;
   archived = false;
   unreadOnly = false;
+}
+export function updateBookmarkTagFilter(source: string, name: string) {
+  const query = rewriteTagFilter(queryText, source, name);
+  if (session.mode === "bookmarks") queryBookmarks(query);
+  else initialQuery(query);
 }
 let bookmarkController: AbortController | undefined;
 let bookmarkTimer: number;

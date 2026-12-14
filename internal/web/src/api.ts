@@ -32,6 +32,8 @@ function errorMessage(status: number, data: Record<string, unknown>) {
     pages: "errors.pageLimit",
     groups: "errors.groupLimit",
     q: "errors.invalidSearch",
+    tag_source: "tags.sourceChanged",
+    tag_target: "tags.targetChanged",
     file: "errors.invalidImportFile",
   };
   return t(fields[field] ?? "errors.invalidRequest");

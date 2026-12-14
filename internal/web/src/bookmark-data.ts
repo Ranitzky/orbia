@@ -12,6 +12,32 @@ export interface Bookmark {
 }
 export interface Tag { name: string; count: number }
 export interface Results<T> { count: number; results: T[] }
+export function normalizeTag(name: string) {
+  const words = name.trim().replace(/^#/, "").trim().split(/\s+/u).join("-");
+  // Match Go's simple Unicode lowercase mapping, including dotted I and final sigma.
+  return Array.from(words, letter => letter === "İ" ? "i" : letter.toLowerCase()).join("");
+}
+
+export function rewriteTagFilter(query: string, source: string, name: string) {
+  const terms = query.match(/"[^"]*"|\S+/g) ?? [];
+  let changed = false;
+  let hasTarget = false;
+  const rewritten = terms.flatMap(term => {
+    if (!term.startsWith("#")) return [term];
+    const tag = normalizeTag(term);
+    if (tag === source) changed = true;
+    if (tag !== name && tag !== source) return [term];
+    if (hasTarget) return [];
+    hasTarget = true;
+    return [`#${name}`];
+  });
+  if (!changed) return query;
+  const last = terms.at(-1) ?? "";
+  const lastTag = last.startsWith("#") ? normalizeTag(last) : "";
+  const exact = /\s$/u.test(query) || lastTag === source || lastTag === name;
+  return rewritten.join(" ") + (exact ? " " : "");
+}
+
 // Only the last unfinished hashtag is a prefix. Earlier tags are exact filters.
 export function searchParams(query: string) {
   const fragment = /(?:^|\s)#([^\s#"]*)$/u.exec(query);

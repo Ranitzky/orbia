@@ -279,6 +279,9 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, 200, map[string]any{"results": tags})
 		return
+	case "api/orbia/tag-change":
+		s.changeTag(w, r)
+		return
 	case "api/orbia/export":
 		if method != "GET" {
 			w.WriteHeader(405)

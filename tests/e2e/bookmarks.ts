@@ -2,6 +2,44 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pageFor, wait } from "./fixture.ts";
 
+test("merge and rename tags from the library", async () => {
+  const page = await pageFor({ viewport: { width: 390, height: 844 } });
+  const bookmarks = new URL("/api/bookmarks/", page.url()).href;
+  const response = await page.request.post(bookmarks, {
+    data: { url: "https://tag-management.test", title: "Tag exercise",
+      is_archived: true, tag_names: ["tag-test-old", "tag-test-target"] },
+  });
+  assert.equal(response.status(), 201);
+  const bookmark = await response.json();
+  try {
+    await page.locator('#nav-bookmarks:visible, .mobile-nav [data-action="bookmarks"]').click();
+    await page.locator("#archive-toggle").click();
+    const query = page.locator("#bookmark-query");
+    await query.fill("#tag-test-old #tag-test-target Tag");
+    await page.getByRole("link", { name: "Tag exercise" }).waitFor();
+
+    await page.getByRole("button", { name: "Tags verwalten", exact: true }).click();
+    await page.getByLabel("Ausgangstag").selectOption("tag-test-old");
+    await page.getByLabel("Zielname").fill("#Tag-Test-Target");
+    await page.getByRole("button", { name: "Zusammenführen", exact: true }).click();
+    await page.locator("#tag-dialog").waitFor({ state: "hidden" });
+    assert.equal(await query.inputValue(), "#tag-test-target Tag");
+
+    await page.getByRole("button", { name: "Tags verwalten", exact: true }).click();
+    await page.getByLabel("Ausgangstag").selectOption("tag-test-target");
+    await page.getByLabel("Zielname").fill("tag-test-neu");
+    await page.getByRole("button", { name: "Umbenennen", exact: true }).click();
+    await page.locator("#tag-dialog").waitFor({ state: "hidden" });
+    await page.reload();
+    await page.locator("#archive-toggle").click();
+    assert.equal(await query.inputValue(), "#tag-test-neu Tag");
+    await page.getByRole("link", { name: "Tag exercise" }).waitFor();
+    assert.deepEqual(await page.locator('.bookmark-card [data-bookmark-tag]').allTextContents(), ["#tag-test-neu"]);
+  } finally {
+    await page.request.delete(`${bookmarks}${bookmark.id}/`);
+  }
+});
+
 test("tag prefixes suggest names and bookmarks, then complete the active filter", async () => {
   const page = await pageFor();
   await page.keyboard.press("#");
