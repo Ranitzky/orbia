@@ -3,6 +3,7 @@ import { t } from "./language";
 import { dashboardPages, activePage, allLinks, setPage, changeDashboard } from "./dashboard";
 import { fieldText, editor, inputField } from "./editor";
 import { setMode } from "./navigation";
+import { queryPlaceholder, validQuicklinkTemplate } from "./quicklinks";
 
 const uid = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -29,21 +30,27 @@ export function editLink(id?: string, groupID?: string) {
       link?.name,
       'required maxlength="200" autocomplete="off" data-1p-ignore',
     ) +
-    `<div class="form-row">${inputField("code", t("dashboard.code"), link?.code, 'required pattern="[A-Za-z0-9]{3}" minlength="3" maxlength="3" placeholder="IMM" autocomplete="off" style="text-transform:uppercase"')}<label for="field-group">${t("dashboard.group")}<select name="group" id="field-group">${page.groups.map((g) => `<option value="${escapeHTML(g.id)}" ${g.id === groupID ? "selected" : ""}>${escapeHTML(g.name)}</option>`).join("")}</select></label></div>` +
+    `<div class="form-row">${inputField("code", t("dashboard.code"), link?.code, 'required maxlength="17" autocomplete="off" aria-describedby="quicklink-hint" style="text-transform:uppercase"')}<label for="field-group">${t("dashboard.group")}<select name="group" id="field-group">${page.groups.map((g) => `<option value="${escapeHTML(g.id)}" ${g.id === groupID ? "selected" : ""}>${escapeHTML(g.name)}</option>`).join("")}</select></label></div>` +
     inputField(
       "url",
       t("dashboard.destinationUrl"),
       link?.url,
-      'type="url" required placeholder="https://immich.example.com" autocomplete="url"',
+      'type="url" required placeholder="https://example.com/" aria-describedby="quicklink-hint" autocomplete="url"',
     ) +
-    `<p class="field-hint">${t("dashboard.codeHint")}</p>`;
+    `<p id="quicklink-hint" class="field-hint">${t("dashboard.quicklinkHint")}</p>`;
   editor(
     link ? t("dashboard.editQuicklink") : t("dashboard.newQuicklink"),
     fields,
     async (form) => {
       const code = fieldText(form, "code").toUpperCase(),
-        name = fieldText(form, "name").trim();
+        name = fieldText(form, "name").trim(),
+        url = fieldText(form, "url").trim();
+      const dynamic = url.includes(queryPlaceholder);
       if (!name) throw new Error(t("editor.nameRequired"));
+      if (dynamic && !validQuicklinkTemplate(url)) throw new Error(t("dashboard.invalidQuicklinkTemplate"));
+      if (dynamic ? !/^[A-Z][A-Z0-9]{0,15}-?$/.test(code) : !/^[A-Z0-9]{3}$/.test(code)) {
+        throw new Error(t(dynamic ? "dashboard.invalidTemplateCode" : "errors.invalidCode"));
+      }
       if (allLinks().some((l) => l.code === code && l.id !== id))
         throw new Error(t("dashboard.duplicateCode"));
       await changeDashboard((d) => {
@@ -54,7 +61,7 @@ export function editLink(id?: string, groupID?: string) {
           id: id || uid(),
           name,
           code,
-          url: fieldText(form, "url").trim(),
+          url,
         };
         const index = target.links.findIndex((l) => l.id === id);
         if (index >= 0) target.links[index] = entry;
@@ -74,6 +81,7 @@ export function editLink(id?: string, groupID?: string) {
           })
       : null,
   );
+
 }
 export function editGroup(id?: string) {
   const page = activePage(),

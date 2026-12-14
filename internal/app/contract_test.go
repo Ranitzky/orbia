@@ -257,6 +257,15 @@ func TestDashboardValidationAndRevision(t *testing.T) {
 func TestImportExportAndAtomicRollback(t *testing.T) {
 	store, s := fixture(t)
 	session := signedIn(t, s)
+	dashboard, err := store.Dashboard()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ticket := Quicklink{ID: "jira", Name: "Jira", Code: "AB-", URL: "https://jira.example.test/browse/AB-%s"}
+	dashboard.Pages[0].Groups[0].Links = append(dashboard.Pages[0].Groups[0].Links, ticket)
+	if _, err := store.SaveDashboard(dashboard); err != nil {
+		t.Fatal(err)
+	}
 	html := `<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><p><DT><A HREF='https://example.org/?q=a&amp;b=c' ADD_DATE="1700000000" LAST_MODIFIED="1700000100" TAGS="games,arpg,linkding:bookmarks.archived" TOREAD="1" PRIVATE="0">Grüße &amp; Loot</A><DD>Beschreibung[linkding-notes]Meine &lt;Notiz&gt;[/linkding-notes]</DL><p>`
 	w := session("POST", "/api/orbia/import", html, "http://example.com")
 	expectStatus(t, w, 200)
@@ -278,6 +287,14 @@ func TestImportExportAndAtomicRollback(t *testing.T) {
 	expectStatus(t, jsonBackup, 200)
 	second, secondServer := fixture(t)
 	expectStatus(t, signedIn(t, secondServer)("POST", "/api/orbia/import", jsonBackup.Body.String(), "http://example.com"), 200)
+	restoredDashboard, err := second.Dashboard()
+	if err != nil {
+		t.Fatal(err)
+	}
+	links := restoredDashboard.Pages[0].Groups[0].Links
+	if links[len(links)-1] != ticket {
+		t.Fatalf("ticket quicklink was not restored: %#v", links)
+	}
 	restored, _, e := second.List(Search{Archived: true, Limit: 100})
 	if e != nil || len(restored) != 1 || restored[0].Notes != b.Notes {
 		t.Fatal("JSON restore failed")

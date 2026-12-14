@@ -1,6 +1,6 @@
 # [ · ] Orbia
 
-Orbia is a self-hosted keyboard launcher and bookmark library for one person. The dashboard opens quicklinks by three-character code. The library searches saved titles, URLs, descriptions and notes, with exact tag filters. Both use the same Go process and SQLite database. The browser loads HTML, CSS, JavaScript and JetBrains Mono from your server.
+Orbia is a self-hosted keyboard launcher and bookmark library for one person. The dashboard opens fixed links, looks up tickets and runs external searches by code. The library searches saved titles, URLs, descriptions and notes, with exact tag filters. Both use the same Go process and SQLite database. The browser loads HTML, CSS, JavaScript and JetBrains Mono from your server.
 
 ![Orbia quick dashboard with color-coded quicklink groups](docs/dashboard.png)
 
@@ -91,7 +91,8 @@ The German and English catalogs in `internal/web/static/de.js` and `internal/web
 
 | Action | How |
 | --- | --- |
-| Launch an app | Click or tap a quicklink, or type its three-character code on the dashboard. After one or two characters, a unique match shows a destination preview at the bottom and Enter opens it early. Backspace corrects the prefix and Escape clears it. |
+| Launch an app | Click or tap a fixed quicklink, or type its three-character code on the dashboard. A unique prefix shows a destination preview at the bottom and Enter opens it early. If a longer quicklink shares the same prefix, press Enter to open the fixed link. Backspace corrects the prefix and Escape clears it. |
+| Open a ticket or run an external search | Type `ab-324` or `npm react` on the dashboard. The input appears below the dashboard groups as you type. You can also click or tap the quicklink. Press Enter or select **Open** to go to the destination. |
 | Switch between the dashboard and bookmarks | Cmd/Ctrl+D opens the dashboard. Cmd/Ctrl+B opens bookmarks. Both are listed under **Settings → Keyboard**. Use the navigation buttons if your browser intercepts either shortcut. |
 | Change dashboard | Press 1–9 or choose a page in the command palette. Each page has its own groups and codes. |
 | Edit the dashboard | Cmd/Ctrl+E opens edit mode. Select a link to change its name, code, group or URL. Drag a quicklink by its code to reorder it or move it to another group. Drop on the add-link area to append it, including in an empty group. Edit group names, colors and order using their controls. Each page supports up to six groups. |
@@ -100,11 +101,23 @@ The German and English catalogs in `internal/web/static/de.js` and `internal/web
 | Add or switch dashboard pages | In edit mode, select **Add page** next to **Add group**. You can also select the **Commands** icon in the header or press Cmd/Ctrl+K, then choose **Add dashboard page** or switch to an existing page. Arrow keys select a command and Enter runs it. |
 | Browse bookmarks | Open **Bookmarks** to focus the search field and start typing. Switch between cards and rows, edit notes and tags, and open the archive. |
 | Rename or merge tags | In **Bookmarks → Manage tags**, select a source tag. Enter a new name to rename it, or enter an existing tag to merge into it. For example, select `#selfhosted` and enter `#self-hosting` to use `#self-hosting` on all matching bookmarks, including archived ones. |
-| Search from either mode | Cmd/Ctrl+P or **Suche** opens a panel in the lower third on desktop. Press `#` outside a text field to open the panel with `#` already in the focused search field. Type `#travel #city #dresden Guide`. Every tag and text term must match. While typing a final hashtag such as `#dr`, the panel and library suggest matching tag names and show bookmarks with any of those tags. Click a suggestion or type a space after the full tag to apply it as an exact filter. Earlier tags and text constrain both results and suggestions. Use the arrows and Enter, or tap a result. |
+| Search from either mode | Cmd/Ctrl+P or **Search** opens a panel in the lower third on desktop. Press `#` outside a text field to open the panel with `#` already in the focused search field. Type `#travel #city #dresden Guide`. Every tag and text term must match. While typing a final hashtag such as `#dr`, the panel and library suggest matching tag names and show bookmarks with any of those tags. Click a suggestion or type a space after the full tag to apply it as an exact filter. Earlier tags and text constrain both results and suggestions. Use the arrows and Enter, or tap a result. |
 
 Punctuation shortcuts work outside text fields. The app reserves unmodified letters for quicklink codes. Theme, dashboard page and bookmark layout persist per browser. Dates are present in API records for interchange. The interface shows no clock or date.
 
 On desktop, the bottom edge of the dashboard grid fades while more quicklinks are available below.
+
+### Quicklinks with input
+
+Add a quicklink on the dashboard with **+**, then enter a code and destination URL. Put `%s` once after the host to insert text from the dashboard input. Type a complete, unambiguous code to focus the input automatically. For example, type `npm` and then `react`, or type `ab-324` to insert `324` after the code `AB-`. If another quicklink starts with the same code, press Enter to use the shorter code. Orbia URL-encodes the inserted text and opens the destination using the **Dashboard links** setting.
+
+| Name | Code | Destination URL | Input |
+| --- | --- | --- | --- |
+| Jira | `AB-` | `https://your-team.atlassian.net/browse/AB-%s` | `ab-324` |
+| npm packages | `NPM` | `https://www.npmjs.com/search?q=%s` | `npm react` |
+| GitHub repositories | `GH` | `https://github.com/search?type=repositories&q=%s` | `gh orbia` |
+
+Replace `your-team.atlassian.net` with your Jira host. Codes are case-insensitive and unique on the current dashboard page. When the URL contains `%s`, the code can use up to 16 letters or digits, starting with a letter, with an optional trailing hyphen. Quicklinks with input are included in Orbia JSON backups.
 
 ## Linkding clients and data transfer
 

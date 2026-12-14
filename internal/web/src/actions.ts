@@ -2,7 +2,7 @@ import { errorText } from "./api";
 import { $, $$, toast } from "./dom";
 import { toggleTheme } from "./preferences";
 import { session } from "./session";
-import { isEditing, setPage, dashboardKeydown } from "./dashboard";
+import { isEditing, openQuicklinkQuery, setPage, dashboardKeydown } from "./dashboard";
 import { toggleTag } from "./bookmark-data";
 import { bookmarkActions, bookmarkQuery, showAllResults, queryBookmarks } from "./bookmarks";
 import { openSearch, selectPanelTag, searchKeydown } from "./search";
@@ -67,6 +67,10 @@ document.addEventListener("click", async (event) => {
     if (el.dataset.link && isEditing()) {
       event.preventDefault();
       editLink(el.dataset.link);
+      return;
+    }
+    if (el.dataset.link && el.hasAttribute("data-quicklink-query")) {
+      openQuicklinkQuery(el.dataset.link);
       return;
     }
     if (el.dataset.editBookmark) {

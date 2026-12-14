@@ -542,6 +542,13 @@ main:has(> #dashboard-view:not([hidden])),
     border-color 0.18s,
     box-shadow 0.18s;
 }
+.quicklink[data-quicklink-query] .quick-code {
+  flex-shrink: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .quick-name {
   white-space: nowrap;
   overflow: hidden;
@@ -728,6 +735,20 @@ main:has(> #dashboard-view:not([hidden])),
 }
 .quick-status > kbd {
   margin-left: auto;
+}
+#quick-query-form .query-display {
+  min-width: 0;
+  max-width: 32%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#quick-query {
+  padding: 7px 10px;
+}
+#quick-query-form button {
+  flex-shrink: 0;
 }
 .bookmark-heading {
   display: flex;
