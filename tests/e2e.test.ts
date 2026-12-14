@@ -10,3 +10,4 @@ import "./e2e/language.ts";
 import "./e2e/dashboard-group-limit.ts";
 import "./e2e/settings.ts";
 import "./e2e/link-behavior.ts";
+import "./e2e/quicklink-templates.ts";

@@ -17,4 +17,13 @@
   </div>
   <div id="groups" class="groups-grid"></div>
   <div id="quick-status" class="quick-status" role="status"></div>
+  <form id="quick-query-form" class="quick-status" hidden>
+    <span id="quick-query-code" class="query-display" aria-hidden="true"></span>
+    <input id="quick-query" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+      enterkeyhint="go" required />
+    <button class="button small-button" type="submit" data-i18n="dashboard.submitQuicklink"></button>
+    <button id="cancel-quick-query" class="icon-button" type="button" data-i18n-aria-label="common.cancel">
+      <svg aria-hidden="true"><use href="#i-close" /></svg>
+    </button>
+  </form>
 </section>

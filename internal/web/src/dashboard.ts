@@ -4,8 +4,8 @@ import { preference, readPreference } from "./storage";
 import { linkTargets } from "./preferences";
 import { t } from "./language";
 import { ApiError, api } from "./api";
+import { type Quicklink, queryPlaceholder } from "./quicklinks";
 
-interface Quicklink { id: string; name: string; code: string; url: string }
 interface Group { id: string; name: string; color: string; links: Quicklink[] }
 interface Page { id: string; name: string; groups: Group[] }
 interface Dashboard { revision: number; pages: Page[] }
@@ -15,11 +15,22 @@ let pageID = readPreference("page", "home");
 let editing = false;
 let quick = "";
 let saving = false;
+let queryLink: Quicklink | undefined;
+const quickStatus = $("#quick-status");
+const queryForm = $<HTMLFormElement>("#quick-query-form");
+const queryInput = $<HTMLInputElement>("#quick-query");
 
 export const dashboardPages = () => dashboard.pages;
 export const isEditing = () => editing;
 export const isSaving = () => saving;
-export function clearQuickInput() { quick = ""; }
+export function clearQuickInput() {
+  if (!quick && !queryLink) return;
+  const returnFocus = queryLink && queryForm.contains(document.activeElement) ? quicklinkElement(queryLink) : null;
+  quick = "";
+  queryLink = undefined;
+  renderQuick();
+  returnFocus?.focus({ preventScroll: true });
+}
 
 export function activePage(d = dashboard) {
   return d.pages.find((p) => p.id === pageID) || d.pages[0];
@@ -30,26 +41,61 @@ export function allLinks() {
 function quickMatches() {
   return allLinks().filter((l) => l.code.startsWith(quick));
 }
+function chosenQuicklink(matches: Quicklink[]) {
+  return matches.find(link => link.code === quick) ?? (matches.length === 1 ? matches[0] : undefined);
+}
+function quicklinkElement(link: Quicklink) {
+  return document.querySelector<HTMLElement>(`.quicklink[data-link="${CSS.escape(link.id)}"]`);
+}
 function launchQuicklink(link: Quicklink) {
+  clearQuickInput();
+  quicklinkElement(link)?.click();
+}
+
+export function openQuicklinkQuery(id: string) {
+  const link = allLinks().find(link => link.id === id);
+  if (!link || !link.url.includes(queryPlaceholder)) return;
   quick = "";
+  queryLink = link;
+  $("#quick-query-code").textContent = link.code;
+  queryInput.value = "";
+  queryInput.placeholder = link.name;
+  queryInput.setAttribute("aria-label", t("dashboard.quicklinkQueryLabel", { name: link.name }));
   renderQuick();
-  document.querySelector<HTMLElement>(`.quicklink[data-link="${CSS.escape(link.id)}"]`)?.click();
+  queryInput.focus();
 }
-function updateQuickInput(value: string) {
-  quick = value.replace(/[^a-z0-9]/gi, "").toUpperCase();
-  if (!editing && quick.length === 3) {
-    const target = allLinks().find(link => link.code === quick);
-    if (target) {
-      launchQuicklink(target);
-      return;
-    }
+
+queryForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const value = queryInput.value.trim();
+  if (!queryLink || !value) return;
+  const destination = document.createElement("a");
+  destination.href = queryLink.url.replace(queryPlaceholder, encodeURIComponent(value));
+  destination.target = linkTargets["dashboard-target"];
+  destination.rel = "noopener";
+  if (destination.target === "_self") $("#main").focus({ preventScroll: true });
+  clearQuickInput();
+  destination.click();
+});
+
+queryInput.addEventListener("beforeinput", event => {
+  if (event.data === " " && !event.isComposing && queryInput.selectionStart === 0) {
+    event.preventDefault();
   }
-  renderQuick();
-}
+});
+
+queryForm.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || event.isComposing) return;
+  event.preventDefault();
+  event.stopPropagation();
+  clearQuickInput();
+});
+$("#cancel-quick-query").addEventListener("click", clearQuickInput);
+
 export function setPage(id: string) {
+  clearQuickInput();
   pageID = id;
   preference("page", id);
-  quick = "";
   renderDashboard();
 }
 
@@ -80,6 +126,14 @@ export async function changeDashboard(change: (dashboard: Dashboard) => void) {
   }
 }
 const dashboardGrid = $("#groups");
+dashboardGrid.addEventListener("click", event => {
+  if (editing || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (!(event.target instanceof Element) || !event.target.closest('a.quicklink[target="_self"]')) return;
+  // Leave the dashboard with a neutral focus target for browser history restores.
+  $("#main").focus({ preventScroll: true });
+  clearQuickInput();
+});
+
 function updateDashboardFade() {
   const remaining = dashboardGrid.scrollHeight - dashboardGrid.clientHeight - dashboardGrid.scrollTop;
   dashboardGrid.classList.toggle("has-more-below", remaining > 1);
@@ -114,6 +168,14 @@ function trackGroupGlow(card: HTMLElement) {
   card.addEventListener("pointercancel", reset);
 }
 
+function quicklinkMarkup(link: Quicklink) {
+  const dynamic = link.url.includes(queryPlaceholder);
+  const attributes = `class="quicklink" data-link="${escapeHTML(link.id)}" ${editing ? `draggable="false" aria-label="${escapeHTML(t("common.editNamedItem", {name: link.name}))}"` : ""}`;
+  const content = `<span class="quick-code">${escapeHTML(link.code)}</span><span class="quick-name">${escapeHTML(link.name)}</span>${icon(editing ? "edit" : "arrow")}`;
+  if (dynamic) return `<button type="button" ${attributes} data-quicklink-query>${content}</button>`;
+  return `<a ${attributes} target="${linkTargets["dashboard-target"]}" rel="noopener" href="${escapeHTML(link.url)}">${content}</a>`;
+}
+
 export function renderDashboard() {
   const page = activePage();
   $("#page-tabs").innerHTML = dashboard.pages
@@ -126,7 +188,7 @@ export function renderDashboard() {
     ? page.groups
         .map(
           (g) =>
-            `<section class="group-card" data-group="${escapeHTML(g.id)}" style="--group-color:${escapeHTML(g.color)}" aria-label="${escapeHTML(g.name)}"><div class="group-heading"><h2>${escapeHTML(g.name)}<span>//</span></h2>${editing ? `<button class="icon-button" data-edit-group="${escapeHTML(g.id)}" aria-label="${escapeHTML(t("dashboard.editNamedGroup", {name: g.name}))}">${icon("settings")}</button>` : ""}</div><div class="quicklinks">${g.links.map((l) => `<a class="quicklink" target="${linkTargets["dashboard-target"]}" rel="noopener" href="${escapeHTML(l.url)}" data-link="${escapeHTML(l.id)}" ${editing ? `draggable="false" aria-label="${escapeHTML(t("common.editNamedItem", {name: l.name}))}"` : ""}><span class="quick-code">${escapeHTML(l.code)}</span><span class="quick-name">${escapeHTML(l.name)}</span>${icon(editing ? "edit" : "arrow")}</a>`).join("")}${!g.links.length && !editing ? `<p class="empty-group">${t("dashboard.emptyGroup")}</p>` : ""}</div>${editing ? `<button class="group-add" data-add-to="${escapeHTML(g.id)}">${t("dashboard.addQuicklinkToGroup")}</button>` : ""}</section>`,
+            `<section class="group-card" data-group="${escapeHTML(g.id)}" style="--group-color:${escapeHTML(g.color)}" aria-label="${escapeHTML(g.name)}"><div class="group-heading"><h2>${escapeHTML(g.name)}<span>//</span></h2>${editing ? `<button class="icon-button" data-edit-group="${escapeHTML(g.id)}" aria-label="${escapeHTML(t("dashboard.editNamedGroup", {name: g.name}))}">${icon("settings")}</button>` : ""}</div><div class="quicklinks">${g.links.map(quicklinkMarkup).join("")}${!g.links.length && !editing ? `<p class="empty-group">${t("dashboard.emptyGroup")}</p>` : ""}</div>${editing ? `<button class="group-add" data-add-to="${escapeHTML(g.id)}">${t("dashboard.addQuicklinkToGroup")}</button>` : ""}</section>`,
         )
         .join("")
     : `<div class="empty-state">${icon("grid")}<p>${t("dashboard.emptyPage")}</p><button class="button" data-action="new-group">${t("dashboard.addFirstGroup")}</button></div>`;
@@ -142,25 +204,31 @@ export function renderDashboard() {
   renderQuick();
 }
 function renderQuick() {
-  const matches = quickMatches(),
+  const matches = queryLink ? [queryLink] : quickMatches(),
     ids = new Set(matches.map((l) => l.id));
+  const isMatching = !!quick || !!queryLink;
   $$(".quicklink").forEach((link) => {
     link.classList.toggle(
       "dimmed",
-      !!quick && !ids.has(link.dataset.link ?? ""),
+      isMatching && !ids.has(link.dataset.link ?? ""),
     );
     link.classList.toggle(
       "matched",
-      !!quick && ids.has(link.dataset.link ?? ""),
+      isMatching && ids.has(link.dataset.link ?? ""),
     );
   });
-  const el = $("#quick-status");
+  const el = quickStatus;
+  el.hidden = !!queryLink;
+  queryForm.hidden = !queryLink;
   if (!quick) {
     el.replaceChildren();
     return;
   }
-  const chosen = matches.length === 1 ? matches[0] : null;
-  el.innerHTML = `<span class="query-display">${escapeHTML(quick)}</span><div class="quick-preview">${chosen ? `${escapeHTML(chosen.name)}<span>${escapeHTML(chosen.url)}</span>` : `${matches.length ? t("dashboard.matchingQuicklinks", {count: matches.length}) : t("dashboard.noMatchingCode")}<span>${matches.length ? t("dashboard.narrowCodeSearch") : t("dashboard.clearCodeSearch")}</span>`}</div>${chosen ? `<kbd>${t("dashboard.openQuicklink")}</kbd>` : "<kbd>esc</kbd>"}`;
+  const chosen = chosenQuicklink(matches);
+  const preview = chosen?.url.includes(queryPlaceholder)
+    ? t("dashboard.quicklinkQueryLabel", { name: chosen.name })
+    : chosen?.url;
+  el.innerHTML = `<span class="query-display">${escapeHTML(quick)}</span><div class="quick-preview">${chosen ? `${escapeHTML(chosen.name)}<span>${escapeHTML(preview)}</span>` : `${matches.length ? t("dashboard.matchingQuicklinks", {count: matches.length}) : t("dashboard.noMatchingCode")}<span>${matches.length ? t("dashboard.narrowCodeSearch") : t("dashboard.clearCodeSearch")}</span>`}</div>${chosen ? `<kbd>${t("dashboard.openQuicklink")}</kbd>` : "<kbd>esc</kbd>"}`;
 }
 
 bindQuicklinkDrag(dashboardGrid, () => editing && !saving, (fromID, toID, linkID, beforeID) =>
@@ -178,8 +246,8 @@ bindQuicklinkDrag(dashboardGrid, () => editing && !saving, (fromID, toID, linkID
 );
 
 export function toggleDashboardEditing() {
+  clearQuickInput();
   editing = !editing;
-  quick = "";
 }
 $("#page-tabs").addEventListener("keydown", (event) => {
   if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -199,8 +267,7 @@ $("#page-tabs").addEventListener("keydown", (event) => {
 
 export function dashboardKeydown(event: KeyboardEvent) {
   if (event.key === "Escape") {
-    quick = "";
-    renderQuick();
+    clearQuickInput();
     return;
   }
   if (event.key === "Backspace" && quick) {
@@ -211,8 +278,17 @@ export function dashboardKeydown(event: KeyboardEvent) {
   }
   if (event.key === "Enter" && quick && !editing) {
     event.preventDefault();
-    const matches = quickMatches();
-    if (matches.length === 1) launchQuicklink(matches[0]);
+    const target = chosenQuicklink(quickMatches());
+    if (target) launchQuicklink(target);
+    return;
+  }
+  if (!editing && quick && (event.key === " " || event.key === "-")) {
+    const code = event.key === "-" ? `${quick}-` : quick;
+    const target = quickMatches().find(link => link.code === code && link.url.includes(queryPlaceholder));
+    if (target) {
+      event.preventDefault();
+      launchQuicklink(target);
+    }
     return;
   }
   if (!quick && /^[1-9]$/.test(event.key)) {
@@ -225,8 +301,12 @@ export function dashboardKeydown(event: KeyboardEvent) {
   }
   if (/^[a-z0-9]$/i.test(event.key) && !editing) {
     event.preventDefault();
-    if (quick.length < 3) {
-      updateQuickInput(quick + event.key);
+    if (quick.length < 3 || quickMatches().some(link => link.code.length > quick.length)) {
+      quick += event.key.toUpperCase();
+      const matches = quickMatches();
+      const target = matches.length === 1 && matches[0];
+      if (target && target.code === quick) launchQuicklink(target);
+      else renderQuick();
     }
   }
 }

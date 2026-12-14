@@ -15,6 +15,28 @@ type Quicklink struct {
 	Code string `json:"code"`
 	URL  string `json:"url"`
 }
+
+const queryPlaceholder = "%s"
+
+func (l *Quicklink) UnmarshalJSON(data []byte) error {
+	type fields Quicklink
+	var entry struct {
+		fields
+		Kind string `json:"kind"`
+	}
+	if err := json.Unmarshal(data, &entry); err != nil {
+		return err
+	}
+	entry.URL = strings.ReplaceAll(entry.URL, "{query}", queryPlaceholder)
+	// Earlier versions stored the project key separately from the ticket URL.
+	if entry.Kind == "ticket" && strings.Contains(entry.URL, queryPlaceholder) {
+		entry.Code += "-"
+		entry.URL = strings.Replace(entry.URL, queryPlaceholder, entry.Code+queryPlaceholder, 1)
+	}
+	*l = Quicklink(entry.fields)
+	return nil
+}
+
 type Group struct {
 	ID    string      `json:"id"`
 	Name  string      `json:"name"`
@@ -32,7 +54,26 @@ type Dashboard struct {
 }
 
 var codePattern = regexp.MustCompile(`^[A-Z0-9]{3}$`)
+var quicklinkPrefixPattern = regexp.MustCompile(`^[A-Z][A-Z0-9]{0,15}-?$`)
+var quicklinkTemplateAuthority = regexp.MustCompile(`^https?://[^/?#\\]+[/?#]`)
 var colorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+func validateQuicklink(l Quicklink) error {
+	if strings.Contains(l.URL, queryPlaceholder) {
+		if !quicklinkPrefixPattern.MatchString(l.Code) {
+			return ValidationError{"code", "Use up to 16 letters or digits, starting with a letter and optionally ending with a hyphen."}
+		}
+		authority := quicklinkTemplateAuthority.FindStringIndex(l.URL)
+		if strings.Count(l.URL, queryPlaceholder) != 1 || authority == nil || !strings.Contains(l.URL[authority[1]:], queryPlaceholder) {
+			return ValidationError{"url", "Place %s once after the host in the URL template."}
+		}
+	} else if !codePattern.MatchString(l.Code) {
+		return ValidationError{"code", "Use a three-character A–Z / 0–9 code."}
+	}
+	// Validate a concrete URL because the placeholder is not a percent escape.
+	_, err := validURL(strings.Replace(l.URL, queryPlaceholder, "xx", 1))
+	return err
+}
 
 func validateDashboard(d Dashboard) error {
 	if len(d.Pages) < 1 || len(d.Pages) > 9 {
@@ -77,14 +118,14 @@ func validateDashboard(d Dashboard) error {
 				if e := checkID(l.ID); e != nil {
 					return e
 				}
-				if !codePattern.MatchString(l.Code) || codes[l.Code] {
-					return ValidationError{"code", "Use a unique three-character A–Z / 0–9 code per page."}
+				if codes[l.Code] {
+					return ValidationError{"code", "Use a unique code per page."}
 				}
 				codes[l.Code] = true
 				if strings.TrimSpace(l.Name) == "" || len(l.Name) > 200 {
 					return ValidationError{"name", "A link needs a name of at most 200 bytes."}
 				}
-				if _, e := validURL(l.URL); e != nil {
+				if e := validateQuicklink(l); e != nil {
 					return e
 				}
 			}
@@ -134,17 +175,17 @@ func (s *Store) SaveDashboard(d Dashboard) (Dashboard, error) {
 func defaultDashboard() Dashboard {
 	groups := []Group{
 		{ID: "shopping", Name: "Shopping", Color: "#36d8d3", Links: []Quicklink{
-			{"amz", "Amazon", "AMZ", "https://www.amazon.com/"},
-			{"eby", "eBay", "EBY", "https://www.ebay.com/"},
+			{ID: "amz", Name: "Amazon", Code: "AMZ", URL: "https://www.amazon.com/"},
+			{ID: "eby", Name: "eBay", Code: "EBY", URL: "https://www.ebay.com/"},
 		}},
 		{ID: "work", Name: "Work", Color: "#88d9ae", Links: []Quicklink{
-			{"gml", "Gmail", "GML", "https://mail.google.com/"},
-			{"git", "GitHub", "GIT", "https://github.com/"},
-			{"fig", "Figma", "FIG", "https://www.figma.com/"},
-			{"not", "Notion", "NOT", "https://www.notion.com/"},
+			{ID: "gml", Name: "Gmail", Code: "GML", URL: "https://mail.google.com/"},
+			{ID: "git", Name: "GitHub", Code: "GIT", URL: "https://github.com/"},
+			{ID: "fig", Name: "Figma", Code: "FIG", URL: "https://www.figma.com/"},
+			{ID: "not", Name: "Notion", Code: "NOT", URL: "https://www.notion.com/"},
 		}},
 		{ID: "travel", Name: "Travel", Color: "#8abcf4", Links: []Quicklink{
-			{"bkg", "Booking.com", "BKG", "https://www.booking.com/"},
+			{ID: "bkg", Name: "Booking.com", Code: "BKG", URL: "https://www.booking.com/"},
 		}},
 	}
 	return Dashboard{Revision: 1, Pages: []Page{{ID: "home", Name: "Home", Groups: groups}}}

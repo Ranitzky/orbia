@@ -28,20 +28,32 @@ test("default quicklinks, prefix-only search, target preview and Enter navigatio
   assert.equal(navigated, true);
 });
 
-test("quicklinks launch immediately by full keyboard code or touch", async () => {
-  for (const mobile of [false, true]) {
-    const page = await pageFor(mobile ? {
+test("quicklinks launch by keyboard, mouse or touch and leave focus off the link on return", async () => {
+  for (const input of ["keyboard", "mouse", "touch"]) {
+    const page = await pageFor(input === "touch" ? {
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
     } : {});
     await context.route("https://github.com/**", route => route.fulfill({ body: "GitHub" }));
-    if (mobile) {
+    await page.evaluate(() => {
+      sessionStorage.setItem("lastFocusedElement", document.activeElement?.id ?? "");
+      document.addEventListener("focusin", () => {
+        sessionStorage.setItem("lastFocusedElement", document.activeElement?.id ?? "");
+      });
+    });
+    if (input === "touch") {
       await page.locator('[data-link="git"]').tap();
+    } else if (input === "mouse") {
+      await page.locator('[data-link="git"]').click();
     } else {
       await page.keyboard.type("gi");
       assert.match((await page.locator("#quick-status").textContent())!, /GitHub/);
       await page.keyboard.press("t");
     }
     await page.waitForURL("https://github.com/");
+    await page.goBack({ waitUntil: "commit" });
+    await page.locator("#dashboard-view").waitFor();
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("lastFocusedElement")), "main", input);
+    assert.equal(await page.locator(".quicklink:focus").count(), 0);
   }
 });
 
