@@ -12,6 +12,7 @@ import { editBookmark } from "./bookmark-editor";
 import { copyActions, openSettings } from "./settings";
 import { logout } from "./access";
 import { setMode, toggleEdit } from "./navigation";
+import { openTagManagement } from "./tag-management";
 
 const actions: Record<string, () => void | Promise<void>> = {
   dashboard: () => setMode("dashboard"),
@@ -25,6 +26,7 @@ const actions: Record<string, () => void | Promise<void>> = {
   "new-page": () => editPage(true),
   "edit-page": () => editPage(false),
   "new-bookmark": () => editBookmark(),
+  "manage-tags": openTagManagement,
   "mobile-add": () =>
     session.mode === "dashboard" ? editLink() : editBookmark(),
   ...bookmarkActions,

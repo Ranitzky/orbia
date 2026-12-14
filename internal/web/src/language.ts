@@ -5,8 +5,8 @@ export const defaultLanguage = "en";
 type Catalog = Record<string, string>;
 const loadCatalog = (path: string): Promise<{ default: Catalog }> => import(path);
 export const languageCatalogs: Record<string, () => Promise<{ default: Catalog }>> = {
-  de: () => loadCatalog("./de.js?v=7"),
-  en: () => loadCatalog("./en.js?v=22"),
+  de: () => loadCatalog("./de.js?v=9"),
+  en: () => loadCatalog("./en.js?v=24"),
 };
 let messages: Catalog = {};
 

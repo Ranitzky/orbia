@@ -10,8 +10,8 @@
   <title>Orbia</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="/fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/style.css?v=30" />
-  <script src="/app.js?v=eb3de5fe81efc00b" type="module"></script>
+  <link rel="stylesheet" href="/style.css?v=32" />
+  <script src="/app.js?v=1c4bea54537715ec" type="module"></script>
 </head>
 
 <body>
@@ -182,6 +182,7 @@
               <span data-i18n="bookmarks.tagsHeading"></span>
               <button class="text-button" data-action="clear-filters" data-i18n="bookmarks.clearFilters"></button>
             </div>
+            <button class="text-button manage-tags" data-action="manage-tags" data-i18n="tags.manage"></button>
             <div id="bookmark-tags"></div>
           </aside>
           <div class="bookmark-content">
@@ -277,6 +278,35 @@
         <div>
           <button type="button" class="button" data-close="editor-dialog" data-i18n="common.cancel"></button>
           <button type="submit" class="button primary" id="save-button" data-i18n="common.save"></button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="tag-dialog" class="editor-dialog" aria-labelledby="tag-dialog-title">
+    <form id="tag-form">
+      <div class="dialog-heading">
+        <h2 id="tag-dialog-title" data-i18n="tags.manage"></h2>
+        <button type="button" class="icon-button" data-close="tag-dialog" data-i18n-aria-label="common.closeDialog">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <div class="editor-fields">
+        <label for="tag-source"><span data-i18n="tags.source"></span>
+          <select id="tag-source" required></select>
+        </label>
+        <label for="tag-target"><span data-i18n="tags.target"></span>
+          <input id="tag-target" list="tag-targets" autocomplete="off" spellcheck="false" data-1p-ignore
+            aria-describedby="tag-change-hint" required />
+          <datalist id="tag-targets"></datalist>
+        </label>
+        <p class="field-hint" id="tag-change-hint" aria-live="polite"></p>
+      </div>
+      <p id="tag-error" class="form-error" role="alert"></p>
+      <div class="dialog-actions">
+        <div>
+          <button type="button" class="button" data-close="tag-dialog" data-i18n="common.cancel"></button>
+          <button type="submit" class="button primary" id="tag-submit"></button>
         </div>
       </div>
     </form>

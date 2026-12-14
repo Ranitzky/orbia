@@ -2,7 +2,7 @@ import { $, $$, escapeHTML, openDialog } from "./dom";
 import { linkTargets } from "./preferences";
 import { t } from "./language";
 import { errorText, api } from "./api";
-import { type Results, type Tag, type Bookmark, searchParams, toggleTag, tagMarkup, host, unreadAttribute } from "./bookmark-data";
+import { type Results, type Tag, type Bookmark, rewriteTagFilter, searchParams, toggleTag, tagMarkup, host, unreadAttribute } from "./bookmark-data";
 
 let panelBooks: Bookmark[] = [];
 let panelSelected = 0;
@@ -106,6 +106,11 @@ export function selectPanelTag(tag: string) {
   query.value = toggleTag(query.value, tag);
   loadPanel();
   query.focus();
+}
+export function updatePanelTagFilter(source: string, name: string) {
+  const query = $<HTMLInputElement>("#panel-query");
+  query.value = rewriteTagFilter(query.value, source, name);
+  if ($<HTMLDialogElement>("#search-dialog").open) loadPanel();
 }
 export function searchKeydown(event: KeyboardEvent) {
   if (event.target !== $<HTMLInputElement>("#panel-query")) return;

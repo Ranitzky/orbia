@@ -817,6 +817,10 @@ main:has(> #dashboard-view:not([hidden])),
 .sidebar-heading .text-button {
   font-size: 0.75rem;
 }
+.manage-tags {
+  margin-bottom: 12px;
+  font-size: 0.75rem;
+}
 .tag-item {
   display: flex;
   align-items: center;
