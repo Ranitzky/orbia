@@ -6,13 +6,12 @@ Orbia is a self-hosted keyboard launcher and bookmark library for one person. Th
 
 ## Run on macOS with Docker Desktop
 
-Install and start [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/). Run these commands from any directory to start Orbia from the public image. Docker downloads the image on first run.
+Install and start [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/). The published image supports `linux/arm64` and `linux/amd64`. Docker Desktop selects ARM64 on Apple silicon and AMD64 on Intel Macs. Run these commands from any directory.
 
 ```sh
 mkdir -p "$HOME/Orbia"
 
 docker run -d --name orbia \
-  --platform linux/amd64 \
   --restart unless-stopped \
   -p 127.0.0.1:8726:8726 \
   -e PUID="$(id -u)" \
@@ -21,11 +20,11 @@ docker run -d --name orbia \
   ghcr.io/ranitzky/orbia:latest
 ```
 
-Open [Orbia](http://127.0.0.1:8726) and complete setup. The port is reachable only from your Mac. The database lives at `~/Orbia/orbia.db` and stays there when you replace the container. `PUID` and `PGID` give the container process your user and group IDs so it can write to that folder. On Apple silicon, Docker Desktop runs the `linux/amd64` image through emulation.
+Open [Orbia](http://127.0.0.1:8726) and complete setup. The port is reachable only from your Mac. The database lives at `~/Orbia/orbia.db` and stays there when you replace the container. `PUID` and `PGID` give the container process your user and group IDs so it can write to that folder.
 
 ## Run on Unraid
 
-Save [docker-compose.yml](deploy/unraid/docker-compose.yml) on your Unraid server. The file pulls the Linux AMD64 image from GitHub Container Registry and uses port 8726 and `/mnt/user/appdata/orbia` for SQLite data.
+Save [docker-compose.yml](deploy/unraid/docker-compose.yml) on your Unraid server. The file pulls Orbia from GitHub Container Registry and uses port 8726 and `/mnt/user/appdata/orbia` for SQLite data.
 
 ```sh
 docker compose up -d --pull always --wait
@@ -66,12 +65,12 @@ docker compose up -d --pull always --wait
 If you started Orbia with `docker run`, pull the image, then stop and remove the old container. Use your actual container name if it differs from `orbia`.
 
 ```sh
-docker pull --platform linux/amd64 ghcr.io/ranitzky/orbia:latest
+docker pull ghcr.io/ranitzky/orbia:latest
 docker stop orbia
 docker rm orbia
 ```
 
-Run your original `docker run` command again, for example the [Docker Desktop command](#run-on-macos-with-docker-desktop). Keep the same `/data` mount to use your existing database.
+Run your original `docker run` command again and keep the same `/data` mount to use your existing database. If you previously used `--platform linux/amd64` on an Apple silicon Mac, omit it or copy the updated [Docker Desktop command](#run-on-macos-with-docker-desktop) to switch to ARM64.
 
 ## Interface language
 
