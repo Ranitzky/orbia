@@ -21,6 +21,8 @@
   --success: #71dfa5;
   --shadow: 0 24px 90px #0008;
   --radius: 12px;
+  --background-pattern: radial-gradient(circle, var(--dot) 0.65px, transparent 0.8px);
+  --background-size: 18px 18px;
   font-family:
     "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 16px;
@@ -42,18 +44,37 @@
   --success: #167044;
   --shadow: 0 24px 90px #1b363725;
 }
+:root[data-background="stars"] {
+  --background-pattern: url("/backgrounds/stars.png?v=2");
+  --background-size: 420px 290px;
+}
+:root[data-background="christmas-trees"] {
+  --tree-overlay: color-mix(in srgb, var(--bg) 26%, transparent);
+  --background-pattern:
+    linear-gradient(var(--tree-overlay), var(--tree-overlay)),
+    url("/backgrounds/christmas-trees.png");
+  --background-size: auto, 108px 82px;
+}
+:root[data-background="stripes"] {
+  --stripe: color-mix(in srgb, var(--dot) 18%, transparent);
+  --background-pattern: repeating-linear-gradient(
+    135deg,
+    transparent 0 13px,
+    var(--stripe) 13px 14px
+  );
+  --background-size: auto;
+}
 * {
   box-sizing: border-box;
 }
+body,
+.background-preview {
+  background-color: var(--bg);
+  background-image: var(--background-pattern);
+  background-size: var(--background-size);
+}
 body {
   margin: 0;
-  background-color: var(--bg);
-  background-image: radial-gradient(
-    circle,
-    var(--dot) 0.65px,
-    transparent 0.8px
-  );
-  background-size: 18px 18px;
   color: var(--text);
   min-height: 100svh;
   line-height: 1.6;
@@ -1379,13 +1400,24 @@ dialog::backdrop {
 .settings-general label { margin: 0; }
 .settings-general select { width: auto; }
 .settings-general .button { margin-inline-start: auto; }
-.link-target-setting {
+.preference-row {
   flex: 1 0 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 4px 12px;
+}
+.background-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.background-preview {
+  width: 62px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
 }
 #settings-dialog details { padding-block: 0; }
 .settings-section summary {

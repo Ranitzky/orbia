@@ -2,6 +2,45 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, origin, pageFor, setupOrigin, wait } from "./fixture.ts";
 
+test("background changes immediately and persists across themes and reloads", async () => {
+  const page = await pageFor({}, "en");
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
+  await settings.click();
+  const background = page.getByLabel("Background", { exact: true });
+  const pattern = () => page.locator("body").evaluate(el => getComputedStyle(el).backgroundImage);
+  const defaultPattern = await pattern();
+  assert.equal(await background.inputValue(), "default");
+  assert.match(defaultPattern, /^radial-gradient/);
+
+  for (const [label, value] of [["Stars", "stars"], ["Christmas trees", "christmas-trees"]]) {
+    const tile = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.origin === origin && url.pathname === `/backgrounds/${value}.png`;
+    });
+    await background.selectOption({ label });
+    assert.ok((await tile).ok());
+    assert.match(await pattern(), new RegExp("/backgrounds/" + value + "\\.png"));
+  }
+  await background.selectOption({ label: "Stripes" });
+  assert.match(await pattern(), /^repeating-linear-gradient/);
+  assert.equal(await page.locator(".background-preview").evaluate(el => getComputedStyle(el).backgroundImage),
+    await pattern());
+
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  assert.match(await pattern(), /^repeating-linear-gradient/);
+  await page.reload();
+  await settings.click();
+  assert.equal(await background.inputValue(), "stripes");
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+  assert.match(await pattern(), /^repeating-linear-gradient/);
+  await page.getByLabel("Language", { exact: true }).selectOption("de");
+  const germanBackground = page.getByLabel("Hintergrund", { exact: true });
+  await germanBackground.selectOption({ label: "Weihnachtsbäume" });
+  assert.match(await pattern(), /christmas-trees\.png/);
+  await germanBackground.selectOption({ label: "Standard" });
+  assert.match(await pattern(), /^radial-gradient/);
+});
+
 test("settings issue and revoke client credentials and import from Linkding", async () => {
   const page = await pageFor({}, "en");
   await page.getByRole("button", {name: "Settings", exact: true}).click();

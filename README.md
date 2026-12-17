@@ -74,7 +74,9 @@ Run your original `docker run` command again and keep the same `/data` mount to 
 
 ## Interface language
 
-The first Settings section contains language, theme and separate opening preferences for dashboard links and bookmark links. Both default to the current tab. Each choice is saved in this browser and applies to mouse and keyboard navigation, including dashboard codes and bookmark search results. Expand a section to manage access, integrations or backups, or to view keyboard shortcuts.
+The first Settings section contains language, theme, background and separate opening preferences for dashboard links and bookmark links. Both link preferences default to the current tab and apply to mouse and keyboard navigation, including dashboard codes and bookmark search results. Expand a section to manage access, integrations or backups, or to view keyboard shortcuts.
+
+Under **Settings → Background**, choose the default dotted pattern, stars, Christmas trees or stripes. The background changes immediately and is remembered in this browser. Each pattern is available in both light and dark mode.
 
 Orbia opens in English by default. Choose **Settings → Language → Deutsch** to switch to German. Orbia remembers your choice in this browser and applies it to the sign-in screen, dashboard, library, editors and commands. Saved names, tags, notes and quicklink codes keep their original spelling.
 
