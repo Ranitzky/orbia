@@ -3,6 +3,15 @@ import { t } from "./language";
 
 import { readPreference, preference } from "./storage";
 
+const background = $<HTMLSelectElement>("#background");
+background.value = readPreference("background", "default");
+background.value ||= "default";
+document.documentElement.dataset.background = background.value;
+background.addEventListener("change", () => {
+  document.documentElement.dataset.background = background.value;
+  preference("background", background.value);
+});
+
 export const linkTargets: Record<string, string> = {};
 for (const [key, selector] of [["dashboard-target", ".quicklink"], ["bookmark-target", ".bookmark-title, .panel-result"]]) {
   const select = $<HTMLSelectElement>(`#${key}`);

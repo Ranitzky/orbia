@@ -25,14 +25,26 @@
         <use href="#i-sun" />
       </svg><span id="theme-label"></span>
     </button>
-    <div class="link-target-setting">
+    <div class="preference-row">
+      <label for="background" class="background-label">
+        <span data-i18n="settings.background"></span>
+        <span class="background-preview" aria-hidden="true"></span>
+      </label>
+      <select id="background">
+        <option value="default" data-i18n="background.default"></option>
+        <option value="stars" data-i18n="background.stars"></option>
+        <option value="christmas-trees" data-i18n="background.christmasTrees"></option>
+        <option value="stripes" data-i18n="background.stripes"></option>
+      </select>
+    </div>
+    <div class="preference-row">
       <label for="dashboard-target" data-i18n="settings.dashboardLinks"></label>
       <select id="dashboard-target">
         <option value="_self" data-i18n="settings.sameTab"></option>
         <option value="_blank" data-i18n="settings.newTab"></option>
       </select>
     </div>
-    <div class="link-target-setting">
+    <div class="preference-row">
       <label for="bookmark-target" data-i18n="settings.bookmarkLinks"></label>
       <select id="bookmark-target">
         <option value="_self" data-i18n="settings.sameTab"></option>
